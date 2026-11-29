@@ -308,7 +308,7 @@ function showSeller(){
   const unpriced = AXIES.filter(a => !priced(a)).length;
   $("#ownerText").innerHTML = `<b>Seller mode.</b> ${unpriced ? `${unpriced} Axie${unpriced === 1 ? " has" : "s have"} no price yet. ` : ""}Set prices and mark sold Axies, then press <b>Save</b>. Buyers see changes right away. Just bought or sold an Axie? Press <b>Sync now</b>.`;
 }
-$("#sellerLink").addEventListener("click", () => { if ($("#ownerBar").hidden) { showSeller(); renderTeams(); $("#ownerBar").scrollIntoView({ behavior: "smooth" }); } else { $("#ownerBar").hidden = true; renderTeams(); } });
+$("#sellerLink").addEventListener("click", () => { if ($("#ownerBar").hidden) { showSeller(); renderTeams(); $("#ownerBar").scrollIntoView({ behavior: "smooth" }); } else { $("#ownerBar").hidden = true; renderTeams(); } renderCoins(); });
 if (location.hash.includes("seller")) showSeller();
 
 async function savePrices(){
@@ -374,7 +374,7 @@ $("#saveTeam").addEventListener("click", () => {
 $("#pwForm").addEventListener("submit", e => {
   e.preventDefault();
   sellerPw = $("#pw").value; $("#pw").value = ""; remember("axieSeller", "1"); // your own visits don't count as viewers on the dashboard
-  if (sellerPw) (pendingAction || savePrices)();
+  if (sellerPw) { (pendingAction || savePrices)(); loadCoins(); }
 });
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 if (window.SYNC && window.SYNC.syncedAt) $("#syncNote").textContent = "Axie list updated " + new Date(window.SYNC.syncedAt).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
@@ -402,7 +402,7 @@ async function toggleShop(){
     if (r.status === 401) { sellerPw = null; $("#pwMsg").textContent = "Wrong password. Try again."; btn.disabled = false; return askPw(toggleShop); }
     if (!r.ok) throw new Error(r.status);
     $("#pwForm").hidden = true; $("#pwMsg").textContent = "";
-    window.SHOP_CLOSED = (await r.json()).closed; showShopState();
+    window.SHOP_CLOSED = (await r.json()).closed; showShopState(); renderCoins();
     toast(window.SHOP_CLOSED ? "Shop closed. Buyers can browse but not check out." : "Shop open. Buyers can check out again.");
   } catch (e) { toast("Couldn't change it. Check your internet and try again."); }
   btn.disabled = false;
@@ -426,7 +426,8 @@ async function api(path, opts){
   return j;
 }
 const head = t => `<div class="pay-head"><h2>${t}</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>`;
-const itemsHtml = items => `<ul class="pay-items">${items.map(i => `<li><span>${esc(i.name)} <span class="id">#${i.id}</span></span><b>${peso(i.price)}</b></li>`).join("")}</ul>`;
+const itemsHtml = items => `<ul class="pay-items">${items.map(i => `<li><span>${esc(i.name)}${i.token ? "" : ` <span class="id">#${i.id}</span>`}</span><b>${peso(i.price)}</b></li>`).join("")}</ul>`;
+const what = o => o && o.kind === "token" ? o.items[0].token : "Axies"; // "Axies" or the coin, e.g. "AXS"
 
 function openCheckout(){
   if (curOrder && !FINAL.includes(curOrder.status)) return showOrder(curOrder);
@@ -479,7 +480,7 @@ function setOrder(o){
   curOrder = o; remember("axieOrder", o.code);
   history.replaceState(null, "", "#order=" + o.code);
   orderBar.hidden = payDlg.open || FINAL.includes(o.status);
-  orderBar.textContent = o.status === "awaiting_payment" ? `Order ${o.code}: waiting for your GCash payment →` : `Order ${o.code}: ${o.status === "checking" ? "checking your payment" : "sending your Axies"} →`;
+  orderBar.textContent = o.status === "awaiting_payment" ? `Order ${o.code}: waiting for your GCash payment →` : `Order ${o.code}: ${o.status === "checking" ? "checking your payment" : "sending your " + what(o)} →`;
 }
 
 function showOrder(o){
@@ -500,7 +501,7 @@ function showOrder(o){
         <p class="err" id="refErr" role="alert"></p>
         <button class="btn" type="submit" id="refGo">Send receipt</button>
       </form>
-      <p class="note">Your Axies will be sent to:</p><div class="addr">${roninShow(o.ronin)}</div>`;
+      <p class="note">Your ${what(o)} will be sent to:</p><div class="addr">${roninShow(o.ronin)}</div>`;
     const tick = () => {
       const left = Math.max(0, o.payBy - Date.now());
       const el = $("#coTimer"); if (el) el.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
@@ -529,15 +530,27 @@ function showOrder(o){
     });
   } else if (o.status === "checking" || o.status === "sending" || o.status === "problem") {
     const checking = o.status === "checking";
-    payBody.innerHTML = `${head(checking ? "Receipt sent" : "Sending your Axies")}
+    const w = what(o), are = o.kind === "token" ? "is" : "are";
+    payBody.innerHTML = `${head(checking ? "Receipt sent" : "Sending your " + w)}
       <div class="state"><div class="spin" aria-hidden="true"></div>
-        <h3>${checking ? "Checking your payment" : "Sending your Axies…"}</h3>
+        <h3>${checking ? "Checking your payment" : `Sending your ${w}…`}</h3>
         <p class="note">${checking
-          ? `I got your receipt and I'm checking my GCash for <b>${peso(o.total)}</b>. Once it's confirmed, your Axies are sent to your wallet automatically.`
-          : o.status === "problem" ? "This is taking longer than usual. I'm on it, and your Axies are still held for you." : "Your payment is confirmed. This takes about a minute."}</p></div>
+          ? `I got your receipt and I'm checking my GCash for <b>${peso(o.total)}</b>. Once it's confirmed, your ${w} ${are} sent to your wallet automatically.`
+          : o.status === "problem" ? `This is taking longer than usual. I'm on it, and your ${w} ${are} still held for you.` : "Your payment is confirmed. This takes about a minute."}</p></div>
       ${itemsHtml(o.items)}
       <p class="note">You can close this page. Open the order link again any time to see the status.</p>${linkBtn}`;
     pollT = setTimeout(refreshOrder, checking ? 8000 : 4000);
+  } else if (o.status === "sent" && o.kind === "token") {
+    const it = o.items[0], t = o.txs[it.token];
+    payBody.innerHTML = `${head("Done!")}
+      <div class="state"><div class="ic" aria-hidden="true">✅</div><h3>${o.confirmed ? `Your ${esc(it.name)} is in your wallet` : `Your ${esc(it.name)} is on the way`}</h3>
+        <p class="note">Open your Ronin Wallet app to see it. Thank you for buying!</p></div>
+      ${itemsHtml(o.items)}
+      ${t && t.hash ? `<a class="btn ghost" href="https://app.roninchain.com/tx/${t.hash}" target="_blank" rel="noopener">Proof on the Ronin explorer ↗</a>` : ""}
+      <p class="note">Sent to this Ronin address:</p><div class="addr">${roninShow(o.ronin)}</div>
+      <button class="btn" type="button" data-done>Done</button>`;
+    if (!o.confirmed) pollT = setTimeout(refreshOrder, 5000);
+    loadCoins();
   } else if (o.status === "sent") {
     payBody.innerHTML = `${head("Done!")}
       <div class="state"><div class="ic" aria-hidden="true">✅</div><h3>${o.confirmed ? "Your Axies are in your wallet" : "Your Axies are on the way"}</h3>
@@ -559,7 +572,7 @@ function showOrder(o){
           ? `Your payment for order <b>${o.code}</b> was not accepted.</p>
         ${o.reason ? `<div class="addr" style="font-family:var(--body);white-space:normal"><b>Reason:</b> ${esc(o.reason)}</div>` : ""}
         <p class="note">If you think this is a mistake, message me on TikTok (<a href="https://www.tiktok.com/@makoyey" target="_blank" rel="noopener"><b>Makoy</b></a>) with your order code and GCash receipt.`
-          : "The 30 minutes to pay ran out, so the Axies were released. You can order again."}</p></div>
+          : `The 30 minutes to pay ran out, so the ${what(o)} ${o.kind === "token" ? "was" : "were"} released. You can order again.`}</p></div>
       <button class="btn" type="button" data-done>${rejected ? "Close" : "Start over"}</button>`;
   }
   if (!payDlg.open) payDlg.showModal();
@@ -587,6 +600,106 @@ payDlg.addEventListener("close", () => {
 orderBar.addEventListener("click", () => curOrder && (showOrder(curOrder), refreshOrder()));
 $("#checkout").addEventListener("click", openCheckout);
 
+/* ---------- crypto shelf: SLP, AXS, WETH, RON for GCash; same checkout, the Worker sends the coins ---------- */
+let COINS = null;
+// ₱ with sensible decimals: ₱105,580 · ₱43.20 · ₱0.0275
+const pesoRate = n => "₱" + (n >= 100 ? Math.round(n).toLocaleString("en-PH") : n >= 1 ? n.toFixed(2) : n.toFixed(4));
+const coinQty = (c, pesos) => { const k = 10 ** Math.min(6, c.dec); return Math.floor(pesos / c.price * k) / k; };
+const qtyText = (n, sym) => `${n.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${sym}`;
+const coinMax = c => Math.min(COINS.max, Math.floor((c.stock || 0) * c.price));
+const coinOk = c => c.price > 0 && coinMax(c) >= COINS.min;
+async function loadCoins(){
+  if (!STORE) return;
+  try {
+    const r = await fetch(STORE + "/store/tokens", { cache: "no-store", headers: sellerPw && isSeller() ? { "X-Seller-Password": sellerPw } : {} });
+    if (r.ok) COINS = await r.json();
+  } catch (e) {}
+  renderCoins();
+}
+function renderCoins(){
+  const sec = $("#coinSec");
+  if (!COINS || !COINS.tokens) { sec.hidden = true; return; }
+  const seller = isSeller();
+  const shown = seller ? COINS.tokens : COINS.tokens.filter(coinOk);
+  sec.hidden = !shown.length;
+  $("#coinNote").innerHTML = `Pay ${peso(COINS.min)} to ${peso(COINS.max)} with GCash. The coins are sent to your Ronin wallet once I confirm your payment.`
+    + (COINS.paused ? " <b>Prices are updating, try again in a few minutes.</b>" : "")
+    + (seller ? `<br><b>Seller:</b> price = market price + your markup. Coins with less than ${peso(COINS.min)} in stock are hidden from buyers. 3 RON always stays in the wallet for fees.` : "");
+  const can = !!window.CHECKOUT && !window.SHOP_CLOSED;
+  $("#coins").innerHTML = shown.map(c => {
+    const ok = coinOk(c);
+    return `<article class="coin ${ok ? "" : "off"}">
+      <div><div class="sym">${c.sym}</div><div class="cn">${esc(c.name)}</div></div>
+      ${c.price ? `<div class="rate">${pesoRate(c.price)} <span class="sub">per ${c.sym}</span></div>
+        <div class="sub">${peso(COINS.min)} gets you ≈ ${qtyText(coinQty(c, COINS.min), c.sym)}</div>` : `<div class="sub">Price updating…</div>`}
+      <div class="sub">${c.stock == null ? "" : ok ? `In stock: up to ${peso(coinMax(c))} per order` : "Sold out"}</div>
+      ${ok ? `<button class="btn" type="button" data-coin="${c.sym}" ${can ? "" : "disabled"}>${!window.CHECKOUT ? "Message me to buy" : window.SHOP_CLOSED ? "Shop closed" : "Buy " + c.sym}</button>` : ""}
+      ${seller && c.markup != null ? `<div class="sell">
+        <label><input type="checkbox" data-con="${c.sym}" ${c.on ? "checked" : ""}> For sale</label>
+        <label>Markup <input type="number" step="0.5" min="-20" max="100" data-cmk="${c.sym}" value="${c.markup}">%</label>
+        <span class="sub" style="width:100%">Market ${c.market ? pesoRate(c.market) : "?"} · wallet stock ${c.stock == null ? "?" : qtyText(c.stock, c.sym)}</span></div>` : ""}
+    </article>`;
+  }).join("") + (!seller ? "" : sellerPw ? `<button class="btn ghost" type="button" id="coinSave">Save crypto settings</button>` : `<button class="btn ghost" type="button" id="coinUnlock">Change markups (password)</button>`);
+}
+async function saveCoins(){
+  const body = {};
+  document.querySelectorAll("[data-cmk]").forEach(i => { const s = i.dataset.cmk; body[s] = { markup: Number(i.value), on: document.querySelector(`[data-con="${s}"]`).checked }; });
+  try {
+    const r = await fetch(STORE + "/store/tokens", { method: "PUT", headers: { "Content-Type": "application/json", "X-Seller-Password": sellerPw }, body: JSON.stringify(body) });
+    if (r.status === 401) { sellerPw = null; $("#pwMsg").textContent = "Wrong password. Try again."; return askPw(saveCoins); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "save");
+    $("#pwForm").hidden = true; $("#pwMsg").textContent = "";
+    COINS = j; renderCoins(); toast("Crypto settings saved. Buyers see the new prices now.");
+  } catch (e) { toast(e.message !== "save" && /%/.test(e.message) ? e.message : "Couldn't save. Check your internet and try again."); }
+}
+$("#coins").addEventListener("click", e => {
+  if (e.target.closest("#coinUnlock")) return askPw(loadCoins);
+  if (e.target.closest("#coinSave")) { if (!sellerPw) return askPw(saveCoins); return saveCoins(); }
+  const b = e.target.closest("[data-coin]"); if (b) openCoin(b.dataset.coin);
+});
+function openCoin(sym){
+  if (curOrder && !FINAL.includes(curOrder.status)) { toast("Finish or close your open order first."); return showOrder(curOrder); }
+  const c = COINS.tokens.find(x => x.sym === sym); if (!c) return;
+  const max = coinMax(c), start = Math.min(max, Math.max(COINS.min, 500));
+  payBody.innerHTML = `${head("Buy " + c.sym)}
+    <p class="note"><b>${pesoRate(c.price)}</b> per ${c.sym}. The price is locked when you place the order.</p>
+    <form id="coForm" class="pay" style="padding:0" novalidate>
+      <label class="f">How much? (₱)<span class="h">${peso(COINS.min)} to ${peso(max)}, whole pesos.</span>
+        <input type="number" id="coPesos" min="${COINS.min}" max="${max}" step="1" inputmode="numeric" value="${start}"></label>
+      <div class="coin-get"><span>You get about</span><span class="big" id="coGet"></span></div>
+      <label class="f">Your name<span class="h">The name on your GCash account, so I can match your payment.</span>
+        <input type="text" id="coName" maxlength="60" autocomplete="name" placeholder="e.g. Juan D." value="${esc(recall("axieBuyerName"))}"></label>
+      <label class="f">Your Ronin wallet address<span class="h">In the Ronin Wallet app, tap your address to copy it. It starts with ronin: or 0x.</span>
+        <input type="text" class="mono" id="coAddr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ronin:…" value="${esc(recall("axieBuyerRonin"))}"></label>
+      <label class="chk"><input type="checkbox" id="coOk"><span>My address is correct. Coins sent to a wrong address can't be returned.</span></label>
+      <p class="err" id="coErr" role="alert"></p>
+      <button class="btn" type="submit" id="coGo">Place order</button>
+      <p class="note">Next you pay with GCash. You have 30 minutes to pay.</p>
+    </form>`;
+  const pesosIn = $("#coPesos");
+  const upd = () => { const p = Math.round(Number(pesosIn.value)); $("#coGet").textContent = p >= COINS.min && p <= max ? qtyText(coinQty(c, p), c.sym) : "–"; };
+  pesosIn.addEventListener("input", upd); upd();
+  $("#coForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const err = t => { $("#coErr").textContent = t; };
+    const pesos = Math.round(Number(pesosIn.value));
+    if (!(pesos >= COINS.min && pesos <= max)) return err(`Type an amount from ${peso(COINS.min)} to ${peso(max)}.`);
+    const name = $("#coName").value.replace(/\s+/g, " ").trim();
+    if (name.length < 2) return err("Type your name (the name on your GCash).");
+    const ronin = okRonin($("#coAddr").value);
+    if (!ronin) return err("That Ronin address doesn't look right. Copy it again from the Ronin Wallet app.");
+    if (!$("#coOk").checked) return err("Tick the box to confirm your address.");
+    remember("axieBuyerRonin", roninShow(ronin)); remember("axieBuyerName", name);
+    const go = $("#coGo"); go.disabled = true; go.textContent = "Placing order…"; err("");
+    try {
+      const o = await api("/order", { method: "POST", body: JSON.stringify({ token: c.sym, pesos, ronin, name }) });
+      setOrder(o); showOrder(o); loadCoins();
+    } catch (x) { go.disabled = false; go.textContent = "Place order"; err(x.message); loadCoins(); }
+  });
+  if (!payDlg.open) payDlg.showModal();
+}
+
 // reopen an order from its link (#order=CODE) or from this phone's last order
 (async () => {
   const code = (location.hash.match(/order=([A-Z2-9]{8})/) || [])[1] || recall("axieOrder");
@@ -599,7 +712,7 @@ $("#checkout").addEventListener("click", openCheckout);
   } catch (e) { remember("axieOrder", null); }
 })();
 
-chips(); renderGrid(); renderTray();
+chips(); renderGrid(); renderTray(); loadCoins();
 
 /* ---------- shop dashboard: tell the shop "someone is looking" every 30 s (no personal data; city comes from Cloudflare) ---------- */
 (() => {

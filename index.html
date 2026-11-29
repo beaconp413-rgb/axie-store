@@ -287,6 +287,22 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
 .mkteam{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
 .mkteam input{flex:1 1 180px;min-width:0;font:600 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--edit-line);border-radius:10px;padding:8px 10px}
 @media (max-width:640px){.teams{grid-template-columns:1fr}}
+/* crypto shelf: SLP, AXS, WETH, RON sent to the buyer's Ronin wallet */
+.coins-sec{margin:22px 0 0}
+.coins-sec h2{font-family:var(--display);font-weight:800;font-size:22px;margin:0}
+.coins-sec > p{margin:4px 0 12px;color:var(--muted);font-size:14px}
+.coins{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.coin{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.coin.off{opacity:.6}
+.coin .sym{font-family:var(--display);font-weight:800;font-size:22px;line-height:1}
+.coin .cn{font-size:12px;color:var(--muted);font-weight:700}
+.coin .rate{font:800 17px var(--display)}
+.coin .sub{font-size:12px;color:var(--muted)}
+.coin .btn{margin-top:auto}
+.coin .sell{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;border-top:1px dashed var(--edit-line);padding-top:8px;font-size:12px;font-weight:700}
+.coin .sell input[type=number]{width:64px;font:600 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--edit-line);border-radius:8px;padding:5px 6px}
+.coin-get{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:var(--sunk);border-radius:12px;padding:10px 12px;font-weight:700}
+.coin-get .big{font:800 20px var(--display)}
 </style>
 
 <div class="wrap">
@@ -327,6 +343,12 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
     <h2 id="readyTitle">Ready-made teams</h2>
     <p>Teams I put together for you. Tap <b>Pick this team</b>, then check out.</p>
     <div class="teams" id="teams"></div>
+  </section>
+
+  <section class="coins-sec" id="coinSec" hidden aria-labelledby="coinTitle">
+    <h2 id="coinTitle">Buy crypto</h2>
+    <p id="coinNote">Pay with GCash and the coins are sent to your Ronin wallet once I confirm your payment.</p>
+    <div class="coins" id="coins"></div>
   </section>
 
   <div class="controls">

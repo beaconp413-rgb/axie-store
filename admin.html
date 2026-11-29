@@ -198,7 +198,7 @@ function render(d){
   $("#orders").innerHTML = d.orders.length ? d.orders.map(o => `<tr class="${seenOrders && !seenOrders.has(o.code) ? "new" : ""}">
       <td class="small">${when(o.created)}<br><span class="code muted">${esc(o.code)}</span></td>
       <td><b>${esc(o.name || "—")}</b></td>
-      <td class="small">${o.items.map(i => (i.name === "Axie #" + i.id ? "" : esc(i.name) + " ") + `<span class="muted">#${esc(i.id)}</span>`).join("<br>")}</td>
+      <td class="small">${o.items.map(i => /^\d+$/.test(i.id) ? (i.name === "Axie #" + i.id ? "" : esc(i.name) + " ") + `<span class="muted">#${esc(i.id)}</span>` : "🪙 " + esc(i.name)).join("<br>")}</td>
       <td class="num">${peso(o.total)}</td>
       <td><span class="st ${esc(o.status)}">${esc(ST[o.status] || o.status)}</span>${o.reason ? `<div class="small muted">${esc(o.reason)}</div>` : ""}</td>
       <td class="small">${o.city || o.country ? flag(o.country) + " " + esc(o.city || o.country) : '<span class="muted">—</span>'}</td></tr>`).join("") : `<tr><td colspan="6" class="empty">No orders yet.</td></tr>`;
