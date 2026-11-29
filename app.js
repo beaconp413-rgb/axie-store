@@ -490,7 +490,7 @@ function showOrder(o){
     const g = o.gcash || {};
     payBody.innerHTML = `${head("Pay with GCash")}
       <p class="note">Order <b>${o.code}</b> · <span class="timer" id="coTimer"></span> left to pay</p>
-      <div class="pay-total"><span>Send exactly</span><span class="big">${peso(o.total)}</span></div>
+      <div class="pay-total"><span>Send exactly</span><span class="big">${peso(o.total)}${o.kind === "token" ? " PHP" : ""}</span></div>
       ${g.qr ? `<img class="qr" src="${STORE}/gcash-qr" alt="GCash QR code to pay">` : ""}
       ${g.number ? `<div class="gc"><div class="row"><span>GCash name</span><b>${esc(g.name || "")}</b></div>
         <span class="lbl">GCash number</span><div class="numrow"><span class="num">${esc(g.number)}</span><button class="btn ghost" type="button" data-copy="${esc(g.number.replace(/\s/g, ""))}">Copy number</button></div></div>` : ""}
@@ -642,9 +642,9 @@ function renderCoins(){
     const ok = coinOk(c);
     return `<article class="coin ${ok ? "" : "off"}">
       <div><div class="sym">${c.sym}</div><div class="cn">${esc(c.name)}</div></div>
-      ${c.price ? `<div class="rate">${pesoRate(c.price)} <span class="sub">per ${c.sym}</span></div>
-        <div class="sub">${peso(COINS.min)} gets you ≈ ${qtyText(coinQty(c, COINS.min), c.sym)}</div>` : `<div class="sub">Price updating…</div>`}
-      <div class="sub">${c.stock == null ? "" : ok ? `In stock: up to ${peso(coinMax(c))} per order` : "Sold out"}</div>
+      ${c.price ? `<div class="rate">${pesoRate(c.price)} <span class="sub">PHP per ${c.sym}</span></div>
+        <div class="sub">${peso(COINS.min)} PHP gets you ≈ ${qtyText(coinQty(c, COINS.min), c.sym)}</div>` : `<div class="sub">Price updating…</div>`}
+      <div class="sub">${c.stock == null ? "" : ok ? `In stock: up to ${peso(coinMax(c))} PHP per order` : "Sold out"}</div>
       ${ok ? `<button class="btn" type="button" data-coin="${c.sym}" ${can ? "" : "disabled"}>${!window.CHECKOUT ? "Message me to buy" : window.SHOP_CLOSED ? "Shop closed" : "Buy " + c.sym}</button>` : ""}
       ${seller && c.markup != null ? `<div class="sell">
         <label><input type="checkbox" data-con="${c.sym}" ${c.on ? "checked" : ""}> For sale</label>
@@ -687,10 +687,11 @@ function openCoin(sym){
   const min = coinMin(), max = coinMax(c), start = Math.min(max, Math.max(min, 500));
   payBody.innerHTML = `${head("Buy " + c.sym)}
     ${testing() ? `<p class="note">🧪 <b>Test order (seller mode).</b> It works for real: pay yourself, upload any screenshot, approve in Telegram, and the coins are sent from the store wallet. Use your own 2nd wallet as the address.</p>` : ""}
-    <p class="note"><b>${pesoRate(c.price)}</b> per ${c.sym}. The price is locked when you place the order.</p>
+    <p class="note"><b>${pesoRate(c.price)} PHP</b> per ${c.sym}. The price is locked when you place the order.</p>
     <form id="coForm" class="pay" style="padding:0" novalidate>
-      <label class="f">How much? (₱)<span class="h">${peso(min)} to ${peso(max)}, whole pesos.</span>
+      <label class="f">How much do you want to pay? (PHP)<span class="h">${peso(min)} to ${peso(max)} PHP, whole pesos.</span>
         <input type="number" id="coPesos" min="${min}" max="${max}" step="1" inputmode="numeric" value="${start}"></label>
+      <div class="coin-get"><span>You pay</span><span class="big" id="coPay"></span></div>
       <div class="coin-get"><span>You get about</span><span class="big" id="coGet"></span></div>
       <label class="f">Your name<span class="h">The name on your GCash account, so I can match your payment.</span>
         <input type="text" id="coName" maxlength="60" autocomplete="name" placeholder="e.g. Juan D." value="${esc(recall("axieBuyerName"))}"></label>
@@ -702,7 +703,7 @@ function openCoin(sym){
       <p class="note">Next you pay with GCash. You have 30 minutes to pay.</p>
     </form>`;
   const pesosIn = $("#coPesos");
-  const upd = () => { const p = Math.round(Number(pesosIn.value)); $("#coGet").textContent = p >= min && p <= max ? qtyText(coinQty(c, p), c.sym) : "–"; };
+  const upd = () => { const p = Math.round(Number(pesosIn.value)); $("#coPay").textContent = p > 0 ? peso(p) + " PHP" : "–"; $("#coGet").textContent = p >= min && p <= max ? qtyText(coinQty(c, p), c.sym) : "–"; };
   pesosIn.addEventListener("input", upd); upd();
   $("#coForm").addEventListener("submit", async e => {
     e.preventDefault();
