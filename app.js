@@ -630,12 +630,13 @@ function renderCoins(){
     $("#coins").innerHTML = `<button class="btn ghost" type="button" id="coinUnlock">Show crypto (password)</button>`;
     return;
   }
-  const shown = seller ? COINS.tokens : COINS.tokens.filter(coinOk);
+  // buyers see every coin the seller has For sale (the Worker drops the others); out-of-stock ones show Sold out
+  const shown = seller ? COINS.tokens : COINS.tokens.filter(c => c.price > 0 || COINS.paused);
   sec.hidden = !shown.length;
   $("#coinNote").innerHTML = `Pay ${peso(COINS.min)} to ${peso(COINS.max)} with GCash. The coins are sent to your Ronin wallet once I confirm your payment.`
     + (COINS.paused ? " <b>Prices are updating, try again in a few minutes.</b>" : "")
     + (seller ? `<br><b>Seller:</b> ${COINS.public ? "✅ Buyers can see this section." : "🧪 <b>Test mode: only you see this section.</b> Buyers see nothing until you tap the button below."}
-      You can test-buy from ${peso(COINS.testMin || COINS.min)} (buyers: ${peso(COINS.min)}). Price = market price + your markup. Coins with less than ${peso(COINS.min)} in stock are hidden from buyers. 3 RON always stays in the wallet for fees.
+      You can test-buy from ${peso(COINS.testMin || COINS.min)} (buyers: ${peso(COINS.min)}). Price = market price + your markup. Coins with less than ${peso(COINS.min)} in stock show as Sold out to buyers. 3 RON always stays in the wallet for fees.
       <br><button class="btn ${COINS.public ? "ghost" : ""}" type="button" id="coinPublic" style="margin-top:8px">${COINS.public ? "Hide crypto from buyers" : "Show crypto to buyers (go live)"}</button>` : "");
   const can = !!window.CHECKOUT && !window.SHOP_CLOSED;
   $("#coins").innerHTML = shown.map(c => {
@@ -644,7 +645,7 @@ function renderCoins(){
       <div><div class="sym">${c.sym}</div><div class="cn">${esc(c.name)}</div></div>
       ${c.price ? `<div class="rate">${pesoRate(c.price)} <span class="sub">PHP per ${c.sym}</span></div>
         <div class="sub">${peso(COINS.min)} PHP gets you ≈ ${qtyText(coinQty(c, COINS.min), c.sym)}</div>` : `<div class="sub">Price updating…</div>`}
-      <div class="sub">${c.stock == null ? "" : ok ? `In stock: up to ${peso(coinMax(c))} PHP per order` : "Sold out"}</div>
+      <div class="sub">${c.stock == null ? "" : ok ? `In stock: up to ${peso(coinMax(c))} PHP per order` : "<b>Sold out</b> · back soon"}</div>
       ${ok ? `<button class="btn" type="button" data-coin="${c.sym}" ${can ? "" : "disabled"}>${!window.CHECKOUT ? "Message me to buy" : window.SHOP_CLOSED ? "Shop closed" : "Buy " + c.sym}</button>` : ""}
       ${seller && c.markup != null ? `<div class="sell">
         <label><input type="checkbox" data-con="${c.sym}" ${c.on ? "checked" : ""}> For sale</label>
