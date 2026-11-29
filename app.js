@@ -420,7 +420,7 @@ async function shrink(file){
   return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("resize")), "image/jpeg", 0.85));
 }
 async function api(path, opts){
-  const r = await fetch(STORE + path, { cache: "no-store", ...opts, headers: { "Content-Type": "application/json" } });
+  const r = await fetch(STORE + path, { cache: "no-store", ...opts, headers: { "Content-Type": "application/json", ...((opts && opts.headers) || {}) } });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong. Check your internet and try again."), { data: j });
   return j;
@@ -607,7 +607,10 @@ const pesoRate = n => "₱" + (n >= 100 ? Math.round(n).toLocaleString("en-PH") 
 const coinQty = (c, pesos) => { const k = 10 ** Math.min(6, c.dec); return Math.floor(pesos / c.price * k) / k; };
 const qtyText = (n, sym) => `${n.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${sym}`;
 const coinMax = c => Math.min(COINS.max, Math.floor((c.stock || 0) * c.price));
-const coinOk = c => c.price > 0 && coinMax(c) >= COINS.min;
+// seller-mode test orders may be as small as testMin (₱20); buyers need COINS.min (₱300)
+const testing = () => isSeller() && !!sellerPw && !!COINS.testMin;
+const coinMin = () => testing() ? COINS.testMin : COINS.min;
+const coinOk = c => c.price > 0 && coinMax(c) >= coinMin();
 async function loadCoins(){
   if (!STORE) return;
   try {
@@ -620,11 +623,20 @@ function renderCoins(){
   const sec = $("#coinSec");
   if (!COINS || !COINS.tokens) { sec.hidden = true; return; }
   const seller = isSeller();
+  if (seller && !sellerPw) {
+    // seller mode before the password: the shelf may still be hidden from buyers, so show only the unlock button
+    sec.hidden = false;
+    $("#coinNote").innerHTML = "<b>Seller:</b> enter your password to see and test the crypto shelf.";
+    $("#coins").innerHTML = `<button class="btn ghost" type="button" id="coinUnlock">Show crypto (password)</button>`;
+    return;
+  }
   const shown = seller ? COINS.tokens : COINS.tokens.filter(coinOk);
   sec.hidden = !shown.length;
   $("#coinNote").innerHTML = `Pay ${peso(COINS.min)} to ${peso(COINS.max)} with GCash. The coins are sent to your Ronin wallet once I confirm your payment.`
     + (COINS.paused ? " <b>Prices are updating, try again in a few minutes.</b>" : "")
-    + (seller ? `<br><b>Seller:</b> price = market price + your markup. Coins with less than ${peso(COINS.min)} in stock are hidden from buyers. 3 RON always stays in the wallet for fees.` : "");
+    + (seller ? `<br><b>Seller:</b> ${COINS.public ? "✅ Buyers can see this section." : "🧪 <b>Test mode: only you see this section.</b> Buyers see nothing until you tap the button below."}
+      You can test-buy from ${peso(COINS.testMin || COINS.min)} (buyers: ${peso(COINS.min)}). Price = market price + your markup. Coins with less than ${peso(COINS.min)} in stock are hidden from buyers. 3 RON always stays in the wallet for fees.
+      <br><button class="btn ${COINS.public ? "ghost" : ""}" type="button" id="coinPublic" style="margin-top:8px">${COINS.public ? "Hide crypto from buyers" : "Show crypto to buyers (go live)"}</button>` : "");
   const can = !!window.CHECKOUT && !window.SHOP_CLOSED;
   $("#coins").innerHTML = shown.map(c => {
     const ok = coinOk(c);
@@ -653,6 +665,17 @@ async function saveCoins(){
     COINS = j; renderCoins(); toast("Crypto settings saved. Buyers see the new prices now.");
   } catch (e) { toast(e.message !== "save" && /%/.test(e.message) ? e.message : "Couldn't save. Check your internet and try again."); }
 }
+async function setCoinsPublic(on){
+  if (on && !confirm("Show the crypto section to all buyers now?")) return;
+  try {
+    const r = await fetch(STORE + "/store/tokens", { method: "PUT", headers: { "Content-Type": "application/json", "X-Seller-Password": sellerPw }, body: JSON.stringify({ public: on }) });
+    if (r.status === 401) { sellerPw = null; $("#pwMsg").textContent = "Wrong password. Try again."; return askPw(() => setCoinsPublic(on)); }
+    if (!r.ok) throw new Error(r.status);
+    COINS = await r.json(); renderCoins();
+    toast(on ? "Crypto is live. Buyers can see it now." : "Crypto hidden. Only you see it.");
+  } catch (e) { toast("Couldn't change it. Check your internet and try again."); }
+}
+$("#coinSec").addEventListener("click", e => { const b = e.target.closest("#coinPublic"); if (b) setCoinsPublic(!COINS.public); });
 $("#coins").addEventListener("click", e => {
   if (e.target.closest("#coinUnlock")) return askPw(loadCoins);
   if (e.target.closest("#coinSave")) { if (!sellerPw) return askPw(saveCoins); return saveCoins(); }
@@ -661,12 +684,13 @@ $("#coins").addEventListener("click", e => {
 function openCoin(sym){
   if (curOrder && !FINAL.includes(curOrder.status)) { toast("Finish or close your open order first."); return showOrder(curOrder); }
   const c = COINS.tokens.find(x => x.sym === sym); if (!c) return;
-  const max = coinMax(c), start = Math.min(max, Math.max(COINS.min, 500));
+  const min = coinMin(), max = coinMax(c), start = Math.min(max, Math.max(min, 500));
   payBody.innerHTML = `${head("Buy " + c.sym)}
+    ${testing() ? `<p class="note">🧪 <b>Test order (seller mode).</b> It works for real: pay yourself, upload any screenshot, approve in Telegram, and the coins are sent from the store wallet. Use your own 2nd wallet as the address.</p>` : ""}
     <p class="note"><b>${pesoRate(c.price)}</b> per ${c.sym}. The price is locked when you place the order.</p>
     <form id="coForm" class="pay" style="padding:0" novalidate>
-      <label class="f">How much? (₱)<span class="h">${peso(COINS.min)} to ${peso(max)}, whole pesos.</span>
-        <input type="number" id="coPesos" min="${COINS.min}" max="${max}" step="1" inputmode="numeric" value="${start}"></label>
+      <label class="f">How much? (₱)<span class="h">${peso(min)} to ${peso(max)}, whole pesos.</span>
+        <input type="number" id="coPesos" min="${min}" max="${max}" step="1" inputmode="numeric" value="${start}"></label>
       <div class="coin-get"><span>You get about</span><span class="big" id="coGet"></span></div>
       <label class="f">Your name<span class="h">The name on your GCash account, so I can match your payment.</span>
         <input type="text" id="coName" maxlength="60" autocomplete="name" placeholder="e.g. Juan D." value="${esc(recall("axieBuyerName"))}"></label>
@@ -678,13 +702,13 @@ function openCoin(sym){
       <p class="note">Next you pay with GCash. You have 30 minutes to pay.</p>
     </form>`;
   const pesosIn = $("#coPesos");
-  const upd = () => { const p = Math.round(Number(pesosIn.value)); $("#coGet").textContent = p >= COINS.min && p <= max ? qtyText(coinQty(c, p), c.sym) : "–"; };
+  const upd = () => { const p = Math.round(Number(pesosIn.value)); $("#coGet").textContent = p >= min && p <= max ? qtyText(coinQty(c, p), c.sym) : "–"; };
   pesosIn.addEventListener("input", upd); upd();
   $("#coForm").addEventListener("submit", async e => {
     e.preventDefault();
     const err = t => { $("#coErr").textContent = t; };
     const pesos = Math.round(Number(pesosIn.value));
-    if (!(pesos >= COINS.min && pesos <= max)) return err(`Type an amount from ${peso(COINS.min)} to ${peso(max)}.`);
+    if (!(pesos >= min && pesos <= max)) return err(`Type an amount from ${peso(min)} to ${peso(max)}.`);
     const name = $("#coName").value.replace(/\s+/g, " ").trim();
     if (name.length < 2) return err("Type your name (the name on your GCash).");
     const ronin = okRonin($("#coAddr").value);
@@ -693,7 +717,7 @@ function openCoin(sym){
     remember("axieBuyerRonin", roninShow(ronin)); remember("axieBuyerName", name);
     const go = $("#coGo"); go.disabled = true; go.textContent = "Placing order…"; err("");
     try {
-      const o = await api("/order", { method: "POST", body: JSON.stringify({ token: c.sym, pesos, ronin, name }) });
+      const o = await api("/order", { method: "POST", body: JSON.stringify({ token: c.sym, pesos, ronin, name }), headers: testing() ? { "X-Seller-Password": sellerPw } : {} });
       setOrder(o); showOrder(o); loadCoins();
     } catch (x) { go.disabled = false; go.textContent = "Place order"; err(x.message); loadCoins(); }
   });
