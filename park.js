@@ -41,10 +41,14 @@
 
   /* ---------- Axies ---------- */
   let actors = [], foods = [];
-  const SIZE = () => Wd < 600 ? 84 : 112;
-  const depth = y => .6 + .55 * Math.max(0, Math.min(1, (y / Ht - G.top) / (G.bottom - G.top)));
+  // every buyable Axie comes out; the more there are, the smaller they get so the crowd fits the grass
+  let size = 112;
+  const SIZE = () => size;
+  const fitSize = n => { const ground = Wd * Ht * (G.bottom - G.top) * (G.right - G.left); size = Math.round(Math.max(Wd < 600 ? 50 : 60, Math.min(Wd < 600 ? 84 : 112, Math.sqrt(ground / Math.max(1, n)) * 1.7))); };
+  const depth = y => (Wd < 600 ? .75 : .6) + (Wd < 600 ? .45 : .55) * Math.max(0, Math.min(1, (y / Ht - G.top) / (G.bottom - G.top)));
+  let swimChance = .55;   // with many Aquatic Axies only a few swim at once, so the pond doesn't overflow
   function spot(aquatic){
-    if (aquatic && Math.random() < .55) { const t = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random()) * .7; return [(pond.x + Math.cos(t) * pond.rx * r) * Wd, (pond.y + Math.sin(t) * pond.ry * r) * Ht + 10]; }
+    if (aquatic && Math.random() < swimChance) { const t = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random()) * .7; return [(pond.x + Math.cos(t) * pond.rx * r) * Wd, (pond.y + Math.sin(t) * pond.ry * r) * Ht + 10]; }
     for (let i = 0; i < 20; i++) { const x = rnd(G.left, G.right) * Wd, y = rnd(G.top, G.bottom) * Ht; if (!inPond(x, y)) return [x, y]; }
     return [Wd * .3, Ht * .8];
   }
@@ -85,9 +89,10 @@
   function spawn(){
     closeCard(); world.innerHTML = ""; actors = []; foods = [];
     Wd = pk.clientWidth; Ht = pk.clientHeight;
-    const list = pool(), n = Math.min(list.length, Wd < 600 ? 8 : 14);
-    // Axies already in the tray come out first, then a random mix
-    const chosen = [...list.filter(a => team.includes(a.id)), ...list.filter(a => !team.includes(a.id)).sort(() => Math.random() - .5)].slice(0, n);
+    const chosen = pool().sort(() => Math.random() - .5).slice(0, 200), n = chosen.length;
+    G.top = Wd < 600 ? .47 : .52;   // phones: more grass for the crowd
+    swimChance = Math.min(.55, 7 / Math.max(1, chosen.filter(a => a.cls === "Aquatic").length));
+    fitSize(n);
     for (const a of chosen) {
       const el = document.createElement("div");
       el.className = "pk-ax idle"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", `${a.name}, ${a.cls}, ${peso(a.price)}`);

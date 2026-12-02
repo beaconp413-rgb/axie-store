@@ -294,7 +294,7 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
 .pk-head p{margin:0;color:var(--muted);font-size:14px;flex:1 1 260px}
 .pk-btns{display:flex;gap:6px;flex-wrap:wrap}
 .pk-btns .btn{font-size:13px;padding:7px 11px}
-.pk{position:relative;height:min(56vh,480px);min-height:340px;overflow:hidden;border-radius:16px;touch-action:manipulation;user-select:none;-webkit-user-select:none;isolation:isolate;cursor:pointer}
+.pk{position:relative;height:min(64vh,560px);min-height:360px;overflow:hidden;border-radius:16px;touch-action:manipulation;user-select:none;-webkit-user-select:none;isolation:isolate;cursor:pointer}
 .pk-sky{position:absolute;inset:0;background:linear-gradient(#7CC8F2,#BFE6F7 55%,#E9F7EF);transition:background 2s}
 .pk.dusk .pk-sky{background:linear-gradient(#F59E6B,#F7C58A 50%,#F3E3B4)}
 .pk.night .pk-sky{background:linear-gradient(#0E1A3A,#22325E 55%,#3B4C6E)}
@@ -350,7 +350,7 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
 .pk-card .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 .pk-card .acts .btn{flex:1 1 auto;justify-content:center;font-size:13px;padding:8px 10px}
 .pk-card .x{position:absolute;right:8px;top:8px;border:0;background:var(--sunk);color:var(--ink);width:28px;height:28px;border-radius:50%;font-size:17px;cursor:pointer}
-@media (max-width:640px){.pk{height:min(52vh,400px);border-radius:12px}}
+@media (max-width:640px){.pk{height:min(66vh,520px);border-radius:12px}}
 @media (prefers-reduced-motion:reduce){.pk-ax .pk-b,.pk-cloud,.pk-emo,.pk-berry{animation:none!important}}
 /* crypto shelf: SLP, AXS, WETH, RON sent to the buyer's Ronin wallet */
 .coins-sec{margin:22px 0 0}
@@ -385,9 +385,9 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
   <section class="pk-sec" id="park" hidden aria-labelledby="pkTitle">
     <div class="pk-head">
       <h2 id="pkTitle">🌳 Axie Park</h2>
-      <p>These Axies are for sale. Watch them play, tap one to add it to your team, or tap the grass to drop a berry 🍓.</p>
+      <p>All my Axies for sale, out playing. Watch them, tap one to add it to your team, or tap the grass to drop a berry 🍓.</p>
       <div class="pk-btns">
-        <button class="btn ghost" type="button" id="pkShuffle">🔀 Other Axies</button>
+        <button class="btn ghost" type="button" id="pkShuffle">🔀 Scatter</button>
         <button class="btn ghost" type="button" id="pkTime">🌙 Night</button>
         <button class="btn ghost" type="button" id="pkHide">Hide park</button>
       </div>
