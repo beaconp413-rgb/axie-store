@@ -2,7 +2,7 @@
 const PRICES = window.PRICES || {};
 const seenIds = new Set();
 // drop repeats and unhatched eggs (no class or parts) so a bad sync can't double or break the grid
-let AXIES = (window.AXIES || []).filter(a => a && a.cls && a.parts && a.parts.length && a.stats && !seenIds.has(a.id) && seenIds.add(a.id)).map(a => ({ ...a, price: PRICES[a.id]?.price ?? null, sold: !!PRICES[a.id]?.sold }));
+let AXIES = (window.AXIES || []).filter(a => a && a.cls && a.parts && a.parts.length && a.stats && !seenIds.has(a.id) && seenIds.add(a.id)).map(a => ({ ...a, price: PRICES[a.id]?.price ?? null, sold: !!PRICES[a.id]?.sold, lent: !!a.lent }));
 const byId = () => Object.fromEntries(AXIES.map(a => [a.id, a]));
 const CLASS_ORDER = ["Aquatic","Plant","Bird","Beast","Bug","Reptile","Dawn","Dusk","Mech"];
 const classes = CLASS_ORDER.filter(c => AXIES.some(a => a.cls === c));
@@ -13,7 +13,8 @@ const noThumb = new Set(); // ids with no local thumbnail yet; go straight to th
 const img = id => noThumb.has(id) ? imgFull(id) : `img/${id}.png`;
 document.addEventListener("error", e => { const t = e.target; if (t.tagName === "IMG" && t.dataset.ax && !t.dataset.fb) { t.dataset.fb = 1; noThumb.add(t.dataset.ax); t.src = imgFull(t.dataset.ax); } }, true);
 const priced = a => typeof a.price === "number" && a.price > 0;
-const available = a => priced(a) && !a.sold;
+// lent = delegated to someone right now (the Worker checks every 15 min): hidden from buyers, keeps its price
+const available = a => priced(a) && !a.sold && !a.lent;
 const CARDS = window.CARDS || {};
 const lv2 = a => a.parts.filter(p => p[3] === 2).length;
 
@@ -30,7 +31,7 @@ const grid = $("#grid"), slots = $("#slots");
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 function chips(){
-  const shown = editing ? AXIES : AXIES.filter(a => !a.sold);
+  const shown = editing ? AXIES : AXIES.filter(a => !a.sold && !a.lent);
   const all = [`<button class="chip" type="button" data-c="" aria-pressed="${!activeClass}">All <span class="id">${shown.length}</span></button>`];
   classes.forEach(c => {
     const n = shown.filter(a => a.cls === c).length;
@@ -41,7 +42,7 @@ function chips(){
 
 function list(){
   const q = $("#q").value.trim().toLowerCase();
-  let items = AXIES.filter(a => (editing || !a.sold) && (!activeClass || a.cls === activeClass));
+  let items = AXIES.filter(a => (editing || (!a.sold && !a.lent)) && (!activeClass || a.cls === activeClass));
   if (q) items = items.filter(a => (a.name + " " + a.id + " " + a.cls + " " + a.parts.map(p => p[1] + " " + (CARDS[p[4]]?.n || "")).join(" ")).toLowerCase().includes(q));
   const P = a => priced(a) ? a.price : Infinity;
   const f = {
@@ -59,7 +60,7 @@ function card(a){
   const full = team.length >= 3 && !picked;
   const off = !available(a);
   const head = `
-    <div class="art"><img data-ax="${a.id}" src="${img(a.id)}" alt="${a.cls} Axie ${a.id}" loading="lazy">${a.sold ? '<span class="stamp">Sold</span>' : ""}</div>
+    <div class="art"><img data-ax="${a.id}" src="${img(a.id)}" alt="${a.cls} Axie ${a.id}" loading="lazy">${a.sold ? '<span class="stamp">Sold</span>' : a.lent ? '<span class="stamp">Lent out</span>' : ""}</div>
     <div class="top"><div style="min-width:0"><div class="name">${esc(a.name)}</div><div class="id">#${a.id}</div></div>
       <span class="cls" style="background:${cv(a.cls)}">${a.cls}</span></div>
     <div class="meta"><span>SPD <b>${a.stats.speed}</b></span><span>HP <b>${a.stats.hp}</b></span><span>Breeds <b>${a.breeds}/7</b></span>${lv2(a) ? `<span class="lvcount">Lv2 ×${lv2(a)}</span>` : ""}</div>
@@ -306,7 +307,8 @@ function pricesJson(){
 function showSeller(){
   $("#ownerBar").hidden = false;
   const unpriced = AXIES.filter(a => !priced(a)).length;
-  $("#ownerText").innerHTML = `<b>Seller mode.</b> ${unpriced ? `${unpriced} Axie${unpriced === 1 ? " has" : "s have"} no price yet. ` : ""}Set prices and mark sold Axies, then press <b>Save</b>. Buyers see changes right away. Just bought or sold an Axie? Press <b>Sync now</b>.`;
+  const lentN = AXIES.filter(a => a.lent).length;
+  $("#ownerText").innerHTML = `<b>Seller mode.</b> ${unpriced ? `${unpriced} Axie${unpriced === 1 ? " has" : "s have"} no price yet. ` : ""}${lentN ? `${lentN} Axie${lentN === 1 ? " is" : "s are"} lent out (delegated): hidden from buyers until ${lentN === 1 ? "it comes" : "they come"} back, same price. ` : ""}Set prices and mark sold Axies, then press <b>Save</b>. Buyers see changes right away. Just bought or sold an Axie? Press <b>Sync now</b>.`;
 }
 $("#sellerLink").addEventListener("click", () => { if ($("#ownerBar").hidden) { showSeller(); renderTeams(); $("#ownerBar").scrollIntoView({ behavior: "smooth" }); } else { $("#ownerBar").hidden = true; renderTeams(); } renderCoins(); });
 if (location.hash.includes("seller")) showSeller();
