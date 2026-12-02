@@ -287,8 +287,71 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
 .mkteam{width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
 .mkteam input{flex:1 1 180px;min-width:0;font:600 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--edit-line);border-radius:10px;padding:8px 10px}
 @media (max-width:640px){.teams{grid-template-columns:1fr}}
-.park-link{display:inline-flex;margin-top:12px;font-weight:800;font-size:14px;color:var(--accent);text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
-.park-link:hover{border-color:var(--accent)}
+/* Axie Park: the for-sale Axies roam a little terrarium (park.js); tap one to add it to the tray */
+.pk-sec{margin:22px 0 0}
+.pk-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.pk-head h2{font-family:var(--display);font-weight:800;font-size:22px;margin:0}
+.pk-head p{margin:0;color:var(--muted);font-size:14px;flex:1 1 260px}
+.pk-btns{display:flex;gap:6px;flex-wrap:wrap}
+.pk-btns .btn{font-size:13px;padding:7px 11px}
+.pk{position:relative;height:min(56vh,480px);min-height:340px;overflow:hidden;border-radius:16px;touch-action:manipulation;user-select:none;-webkit-user-select:none;isolation:isolate;cursor:pointer}
+.pk-sky{position:absolute;inset:0;background:linear-gradient(#7CC8F2,#BFE6F7 55%,#E9F7EF);transition:background 2s}
+.pk.dusk .pk-sky{background:linear-gradient(#F59E6B,#F7C58A 50%,#F3E3B4)}
+.pk.night .pk-sky{background:linear-gradient(#0E1A3A,#22325E 55%,#3B4C6E)}
+.pk-orb{position:absolute;right:9%;top:8%;width:54px;height:54px;border-radius:50%;background:#FFE36A;box-shadow:0 0 40px 14px rgba(255,227,106,.55);transition:all 2s}
+.pk.dusk .pk-orb{top:30%;background:#FF9A4A;box-shadow:0 0 50px 18px rgba(255,140,60,.5)}
+.pk.night .pk-orb{background:#F4F1DE;box-shadow:0 0 30px 6px rgba(244,241,222,.35);width:42px;height:42px}
+.pk-stars{position:absolute;inset:0 0 50% 0;opacity:0;transition:opacity 2s;background-image:radial-gradient(1.5px 1.5px at 12% 20%,#fff,transparent),radial-gradient(1px 1px at 30% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 48% 26%,#fff,transparent),radial-gradient(1px 1px at 63% 12%,#fff,transparent),radial-gradient(1.5px 1.5px at 78% 30%,#fff,transparent),radial-gradient(1px 1px at 88% 18%,#fff,transparent),radial-gradient(1px 1px at 20% 38%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 40%,#fff,transparent)}
+.pk.night .pk-stars{opacity:1}
+.pk-cloud{position:absolute;height:24px;border-radius:30px;background:#fff;opacity:.9;animation:pkdrift linear infinite}
+.pk-cloud::before,.pk-cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.pk-cloud::before{width:44%;height:180%;left:14%;top:-80%}.pk-cloud::after{width:34%;height:140%;left:48%;top:-55%}
+.pk.night .pk-cloud{opacity:.18}
+@keyframes pkdrift{from{transform:translateX(-160px)}to{transform:translateX(calc(1180px + 160px))}}
+.pk-hills{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pk.night .pk-hills,.pk.night .pk-deco{filter:brightness(.45) saturate(.8)}
+.pk.dusk .pk-hills{filter:brightness(.85) sepia(.15)}
+.pk-layer{position:absolute;inset:0}
+.pk-deco{pointer-events:none}
+.pk-ax{position:absolute;left:0;top:0;width:120px;height:90px;margin:-90px 0 0 -60px;transform-origin:50% 100%;cursor:pointer;will-change:transform}
+.pk-ax .pk-sh{position:absolute;left:24%;right:24%;bottom:9%;height:11px;border-radius:50%;background:rgba(0,0,0,.18)}
+.pk-ax .pk-b{position:absolute;inset:0;transform-origin:50% 100%}
+.pk-ax img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.pk-ax.flip img{transform:scaleX(-1)}
+.pk-ax.idle .pk-b{animation:pkbob 2.2s ease-in-out infinite}
+.pk-ax.walk .pk-b{animation:pkwaddle .42s ease-in-out infinite}
+.pk-ax.hop .pk-b{animation:pkhop .55s ease-out 2}
+.pk-ax.sleep .pk-b{animation:pkbreathe 3s ease-in-out infinite}
+.pk.night .pk-ax img{filter:brightness(.62) saturate(.85)}
+.pk.dusk .pk-ax img{filter:brightness(.9) sepia(.12)}
+.pk-ax.swim .pk-b{clip-path:inset(0 0 38% 0);transform:translateY(34%)}
+.pk-ax.swim .pk-sh{background:rgba(255,255,255,.55);height:10px;bottom:30%;animation:pkripple 1.6s ease-out infinite}
+.pk-ax.picked .pk-sh{background:var(--accent);opacity:.6}
+@keyframes pkbob{50%{transform:translateY(-3%) scaleY(1.02)}}
+@keyframes pkwaddle{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6%) rotate(2deg)}}
+@keyframes pkhop{0%{transform:translateY(0) scaleY(.92)}40%{transform:translateY(-38%) scaleY(1.05)}75%{transform:translateY(0) scaleY(.9)}100%{transform:translateY(0)}}
+@keyframes pkbreathe{50%{transform:scaleY(.96)}}
+@keyframes pkripple{from{transform:scale(.7);opacity:.8}to{transform:scale(1.6);opacity:0}}
+.pk-emo{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:22px;line-height:1;pointer-events:none;animation:pkpop 1.8s ease-out forwards}
+.pk-emo.z{animation:pkzz 2.4s ease-in-out infinite}
+@keyframes pkpop{0%{transform:translate(-50%,8px) scale(.4);opacity:0}15%{transform:translate(-50%,0) scale(1.15);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-16px);opacity:0}}
+@keyframes pkzz{0%{transform:translate(-30%,6px);opacity:0}40%{opacity:1}100%{transform:translate(10%,-18px);opacity:0}}
+.pk-tag{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);white-space:nowrap;font:800 12px var(--body);background:rgba(255,255,255,.92);color:#1C261F;border-radius:999px;padding:2px 8px;pointer-events:none;opacity:0;transition:opacity .2s}
+.pk-ax:hover .pk-tag,.pk-ax.picked .pk-tag{opacity:1}
+.pk-berry{position:absolute;font-size:24px;margin:-24px 0 0 -12px;pointer-events:none;animation:pkdrop .45s ease-out}
+@keyframes pkdrop{from{transform:translateY(-60px);opacity:0}to{transform:none;opacity:1}}
+.pk-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(28,38,31,.78);color:#fff;font:700 13px var(--body);padding:7px 14px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap;z-index:2000}
+.pk-card{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(420px,calc(100% - 20px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px;z-index:3000;display:grid;grid-template-columns:96px 1fr;gap:4px 12px;align-items:center;cursor:default}
+.pk-card img{width:96px;height:72px;object-fit:contain;background:var(--sunk);border-radius:10px;grid-row:span 3}
+.pk-card .nm{font:800 17px var(--display);line-height:1.15;overflow-wrap:anywhere;padding-right:28px}
+.pk-card .meta{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:12px;color:var(--muted);align-items:center}
+.pk-card .cls{color:#fff;font-weight:800;font-size:10px;border-radius:999px;padding:2px 7px;text-transform:uppercase;letter-spacing:.04em}
+.pk-card .price{font:800 20px var(--display)}
+.pk-card .acts{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.pk-card .acts .btn{flex:1 1 auto;justify-content:center;font-size:13px;padding:8px 10px}
+.pk-card .x{position:absolute;right:8px;top:8px;border:0;background:var(--sunk);color:var(--ink);width:28px;height:28px;border-radius:50%;font-size:17px;cursor:pointer}
+@media (max-width:640px){.pk{height:min(52vh,400px);border-radius:12px}}
+@media (prefers-reduced-motion:reduce){.pk-ax .pk-b,.pk-cloud,.pk-emo,.pk-berry{animation:none!important}}
 /* crypto shelf: SLP, AXS, WETH, RON sent to the buyer's Ronin wallet */
 .coins-sec{margin:22px 0 0}
 .coins-sec h2{font-family:var(--display);font-weight:800;font-size:22px;margin:0}
@@ -316,9 +379,33 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
       <li><b>2.</b> Checkout: pay with GCash and upload your receipt</li>
       <li><b>3.</b> Get your Axies in your Ronin wallet</li>
     </ul>
-    <a class="park-link" href="park.html">🌳 Visit the Axie Park: watch the Axies play →</a>
     <div class="closed-note" id="closedNote" hidden>🌙 <b>The shop is closed right now.</b> You can still look around and pick your Axies. Checkout opens again soon.</div>
   </header>
+
+  <section class="pk-sec" id="park" hidden aria-labelledby="pkTitle">
+    <div class="pk-head">
+      <h2 id="pkTitle">🌳 Axie Park</h2>
+      <p>These Axies are for sale. Watch them play, tap one to add it to your team, or tap the grass to drop a berry 🍓.</p>
+      <div class="pk-btns">
+        <button class="btn ghost" type="button" id="pkShuffle">🔀 Other Axies</button>
+        <button class="btn ghost" type="button" id="pkTime">🌙 Night</button>
+        <button class="btn ghost" type="button" id="pkHide">Hide park</button>
+      </div>
+    </div>
+    <div class="pk" id="pk" aria-label="Axie Park: Axies for sale playing. Tap one to see its price.">
+      <div class="pk-sky"></div><div class="pk-stars"></div><div class="pk-orb"></div>
+      <div class="pk-layer" id="pkClouds" style="pointer-events:none"></div>
+      <svg class="pk-hills" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 260 C140 200 260 230 380 250 S620 190 760 230 S920 250 1000 225 V600 H0Z" fill="#9ED17A"/>
+        <path d="M0 290 C180 250 320 300 520 280 S820 250 1000 285 V600 H0Z" fill="#86C463"/>
+        <path d="M0 300 C250 290 520 310 1000 298 V600 H0Z" fill="#7BBE58"/>
+      </svg>
+      <div class="pk-layer pk-deco" id="pkDeco"></div>
+      <div class="pk-layer" id="pkWorld"></div>
+      <div class="pk-hint" id="pkHint">Tap an Axie 👆</div>
+    </div>
+  </section>
+  <button class="btn ghost" type="button" id="pkShow" hidden style="margin-top:18px">🌳 Show the Axie Park</button>
 
   <section class="owner" id="ownerBar" hidden aria-label="Seller controls">
     <p id="ownerText"><b>Seller view.</b> Only you see this. Set a peso price for each Axie, mark sold ones, then save. Buyers see the saved prices.</p>
@@ -427,7 +514,10 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
     document.getElementById("grid").innerHTML = '<p class="count">Couldn&#39;t load the Axies. Refresh the page to try again.</p>';
     return;
   }
-  const s = document.createElement("script"); s.src = "app.js?v=" + Date.now(); document.body.appendChild(s);
+  const s = document.createElement("script"); s.src = "app.js?v=" + Date.now();
+  // the Axie Park uses app.js's Axies, team tray and dialogs, so it loads after it
+  s.onload = () => { const pk = document.createElement("script"); pk.src = "park.js?v=" + Date.now(); document.body.appendChild(pk); };
+  document.body.appendChild(s);
 })();
 </script>
 </body>

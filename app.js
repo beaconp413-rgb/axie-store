@@ -728,9 +728,6 @@ function openCoin(sym){
   if (!payDlg.open) payDlg.showModal();
 }
 
-// from the Axie Park: #ax=ID opens that Axie's battle cards
-{ const m = location.hash.match(/ax=(\d+)/); if (m && byId()[m[1]]) { history.replaceState(null, "", location.pathname); setTimeout(() => showCards(m[1]), 300); } }
-
 // reopen an order from its link (#order=CODE) or from this phone's last order
 (async () => {
   const code = (location.hash.match(/order=([A-Z2-9]{8})/) || [])[1] || recall("axieOrder");
