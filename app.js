@@ -19,7 +19,7 @@ const CARDS = window.CARDS || {};
 const lv2 = a => a.parts.filter(p => p[3] === 2).length;
 
 let team = [];
-try { localStorage.removeItem("axieNoAccount"); } catch(e) {} // old "no account (+₱100)" option, removed
+try { ["axieNoAccount","axieBuyerName","axieBuyerRonin"].forEach(k => localStorage.removeItem(k)); } catch(e) {} // old "no account (+₱100)" option, removed
 try { const m = byId(); team = JSON.parse(localStorage.getItem("axieTeam") || "[]").filter(id => m[id] && available(m[id])).slice(0,3); } catch(e) {}
 let activeClass = null, editing = false, dirty = false;
 
@@ -433,9 +433,9 @@ function renderForm(){
     <div class="pay-total"><span>Total</span><span class="big">${peso(items.reduce((s, i) => s + i.price, 0))}</span></div>
     <form id="coForm" class="pay" style="padding:0" novalidate>
       <label class="f">Your name<span class="h">The name on your GCash account, so I can match your payment.</span>
-        <input type="text" id="coName" maxlength="60" autocomplete="name" placeholder="e.g. Juan D." value="${esc(recall("axieBuyerName"))}"></label>
+        <input type="text" id="coName" maxlength="60" autocomplete="off" placeholder="e.g. Juan D."></label>
       <label class="f">Your Ronin wallet address<span class="h">In the Ronin Wallet app, tap your address to copy it. It starts with ronin: or 0x.</span>
-        <input type="text" class="mono" id="coAddr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ronin:…" value="${esc(recall("axieBuyerRonin"))}"></label>
+        <input type="text" class="mono" id="coAddr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ronin:…"></label>
       <label class="chk"><input type="checkbox" id="coOk"><span>My address is correct. Axies sent to a wrong address can't be returned.</span></label>
       <p class="err" id="coErr" role="alert"></p>
       <button class="btn" type="submit" id="coGo">Place order</button>
@@ -449,7 +449,6 @@ function renderForm(){
     const ronin = okRonin($("#coAddr").value);
     if (!ronin) return err("That Ronin address doesn't look right. Copy it again from the Ronin Wallet app.");
     if (!$("#coOk").checked) return err("Tick the box to confirm your address.");
-    remember("axieBuyerRonin", roninShow(ronin)); remember("axieBuyerName", name);
     const go = $("#coGo"); go.disabled = true; go.textContent = "Placing order…"; err("");
     try {
       const o = await api("/order", { method: "POST", body: JSON.stringify({ ids: team, ronin, name }) });
@@ -681,9 +680,9 @@ function openCoin(sym){
       <div class="coin-get"><span>You pay</span><span class="big" id="coPay"></span></div>
       <div class="coin-get"><span>You get about</span><span class="big" id="coGet"></span></div>
       <label class="f">Your name<span class="h">The name on your GCash account, so I can match your payment.</span>
-        <input type="text" id="coName" maxlength="60" autocomplete="name" placeholder="e.g. Juan D." value="${esc(recall("axieBuyerName"))}"></label>
+        <input type="text" id="coName" maxlength="60" autocomplete="off" placeholder="e.g. Juan D."></label>
       <label class="f">Your Ronin wallet address<span class="h">In the Ronin Wallet app, tap your address to copy it. It starts with ronin: or 0x.</span>
-        <input type="text" class="mono" id="coAddr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ronin:…" value="${esc(recall("axieBuyerRonin"))}"></label>
+        <input type="text" class="mono" id="coAddr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ronin:…"></label>
       <label class="chk"><input type="checkbox" id="coOk"><span>My address is correct. Coins sent to a wrong address can't be returned.</span></label>
       <p class="err" id="coErr" role="alert"></p>
       <button class="btn" type="submit" id="coGo">Place order</button>
@@ -702,7 +701,6 @@ function openCoin(sym){
     const ronin = okRonin($("#coAddr").value);
     if (!ronin) return err("That Ronin address doesn't look right. Copy it again from the Ronin Wallet app.");
     if (!$("#coOk").checked) return err("Tick the box to confirm your address.");
-    remember("axieBuyerRonin", roninShow(ronin)); remember("axieBuyerName", name);
     const go = $("#coGo"); go.disabled = true; go.textContent = "Placing order…"; err("");
     try {
       const o = await api("/order", { method: "POST", body: JSON.stringify({ token: c.sym, pesos, ronin, name }), headers: testing() ? { "X-Seller-Password": sellerPw } : {} });
