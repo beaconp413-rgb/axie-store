@@ -37,6 +37,13 @@ header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
 .owner{margin:20px 0 0;background:var(--edit);border:1px solid var(--edit-line);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .owner p{margin:0;flex:1 1 280px;font-size:14px;min-width:0}
 .owner .bulk{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
+.owner .sales{width:100%;background:var(--surface);border:1px solid var(--edit-line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-x:auto}
+.owner .sales table{width:100%;border-collapse:collapse;min-width:560px}
+.owner .sales th,.owner .sales td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.owner .sales th{font-size:12px;color:var(--muted,inherit);font-weight:700}
+.owner .sales td.num{text-align:right;white-space:nowrap;font-weight:700}
+.owner .sales .id{font:12px var(--mono);opacity:.75}
+.owner .sales .head{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:6px}
 .owner textarea{width:100%;font:12px var(--mono);border-radius:8px;border:1px solid var(--edit-line);background:var(--surface);color:var(--ink);padding:8px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -418,6 +425,8 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
     <button class="btn" type="button" id="save" hidden disabled>Save</button>
     <button class="btn ghost" type="button" id="syncNow">Sync now</button>
     <button class="btn ghost" type="button" id="shopToggle"></button>
+    <button class="btn ghost" type="button" id="salesBtn">Latest 20 sales</button>
+    <div class="sales" id="salesBox" hidden></div>
     <div class="mkteam"><b>Ready-made team:</b> pick 3 Axies (they show in the tray below), name the team, then
       <input type="text" id="teamName" maxlength="40" placeholder="Team name, e.g. Aqua Speed Team" aria-label="Ready-made team name">
       <button class="btn ghost" type="button" id="saveTeam">Save as ready-made team</button></div>

@@ -362,6 +362,32 @@ $("#saveTeam").addEventListener("click", () => {
   if (TEAMS.length >= 40) { toast("You have 40 ready-made teams. Delete one first."); return; }
   saveTeams([...TEAMS, { name, ids: [...team] }], `Saved "${name}". Buyers see it now.`).then(() => { if (TEAMS.some(t => t.name === name.slice(0, 40))) $("#teamName").value = ""; });
 });
+/* ---------- seller: latest 20 sales (delivered orders, newest first) ---------- */
+async function loadSales(){
+  if (!sellerPw) return askPw(loadSales);
+  const box = $("#salesBox"), btn = $("#salesBtn");
+  box.hidden = false; box.textContent = "Loading sales…"; btn.disabled = true;
+  try {
+    const r = await fetch(STORE + "/store/sales", { cache: "no-store", headers: { "X-Seller-Password": sellerPw } });
+    if (r.status === 401) { sellerPw = null; box.hidden = true; $("#pwMsg").textContent = "Wrong password. Try again."; return askPw(loadSales); }
+    if (!r.ok) throw new Error();
+    $("#pwForm").hidden = true; $("#pwMsg").textContent = "";
+    const d = await r.json(), when = t => new Date(t).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
+    const rows = d.sales.map(s => `<tr>
+      <td>${when(s.at)}${s.test ? " 🧪" : ""}</td>
+      <td>${esc(s.name || "—")}<br><span class="id">${esc(s.ronin.slice(0, 6) + "…" + s.ronin.slice(-4))}</span></td>
+      <td>${s.items.map(i => s.kind === "token" ? esc(i.name || i.id) : `<a href="https://app.axieinfinity.com/marketplace/axies/${esc(i.id)}/" target="_blank" rel="noopener">#${esc(i.id)}</a> ${peso(i.price)}`).join("<br>")}</td>
+      <td class="num">${peso(s.total)}</td>
+      <td><span class="id">${esc(s.code)}</span>${s.tx ? `<br><a href="https://app.roninchain.com/tx/${esc(s.tx)}" target="_blank" rel="noopener">Proof ↗</a>` : ""}</td></tr>`).join("");
+    box.innerHTML = `<div class="head"><b>Latest ${d.sales.length} sale${d.sales.length === 1 ? "" : "s"}</b>
+      <span>All delivered sales (last 180 days): <b>${d.total}</b> · ${peso(d.totalPesos)}${d.sales.some(s => s.test) ? " (🧪 test orders not counted)" : ""}</span>
+      <button class="btn ghost" type="button" id="salesClose">Hide</button></div>`
+      + (d.sales.length ? `<table><thead><tr><th>Sent (PH time)</th><th>Buyer</th><th>Items</th><th class="num">Total</th><th>Order</th></tr></thead><tbody>${rows}</tbody></table>` : "<p>No delivered sales yet.</p>");
+  } catch { box.textContent = "Couldn't load sales. Try again in a minute."; }
+  finally { btn.disabled = false; }
+}
+$("#salesBtn").addEventListener("click", () => { if (!$("#salesBox").hidden && $("#salesBox").querySelector("table,p")) { $("#salesBox").hidden = true; return; } loadSales(); });
+$("#salesBox").addEventListener("click", e => { if (e.target.closest("#salesClose")) $("#salesBox").hidden = true; });
 $("#pwForm").addEventListener("submit", e => {
   e.preventDefault();
   sellerPw = $("#pw").value; $("#pw").value = ""; remember("axieSeller", "1"); // your own visits don't count as viewers on the dashboard
