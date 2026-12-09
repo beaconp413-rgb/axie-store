@@ -298,8 +298,9 @@ function showSeller(){
   const unpriced = AXIES.filter(a => !priced(a)).length;
   const lentN = AXIES.filter(a => a.lent).length;
   $("#ownerText").innerHTML = `<b>Seller mode.</b> ${unpriced ? `${unpriced} Axie${unpriced === 1 ? " has" : "s have"} no price yet. ` : ""}${lentN ? `${lentN} Axie${lentN === 1 ? " is" : "s are"} lent out (delegated): hidden from buyers until ${lentN === 1 ? "it comes" : "they come"} back, same price. ` : ""}Set prices and mark sold Axies, then press <b>Save</b>. Buyers see changes right away. Just bought or sold an Axie? Press <b>Sync now</b>.`;
+  openSales();
 }
-$("#sellerLink").addEventListener("click", () => { if ($("#ownerBar").hidden) { showSeller(); renderTeams(); $("#ownerBar").scrollIntoView({ behavior: "smooth" }); } else { $("#ownerBar").hidden = true; renderTeams(); } renderCoins(); });
+$("#sellerLink").addEventListener("click", () => { if ($("#ownerBar").hidden) { showSeller(); renderTeams(); $("#ownerBar").scrollIntoView({ behavior: "smooth" }); } else { $("#ownerBar").hidden = true; closeSales(); renderTeams(); } renderCoins(); });
 if (location.hash.includes("seller")) showSeller();
 
 async function savePrices(){
@@ -364,15 +365,25 @@ $("#saveTeam").addEventListener("click", () => {
 });
 /* ---------- seller: latest 20 sales in a left-side panel (delivered orders, newest first) ---------- */
 function closeSales(){ $("#salesBox").hidden = true; document.body.classList.remove("sales-open"); }
+// opens with seller mode: shows the sales right away, or a password box in the panel first
+function openSales(msg){
+  if (sellerPw) return loadSales();
+  const box = $("#salesBox"); box.hidden = false; document.body.classList.add("sales-open");
+  box.innerHTML = `<div class="head"><h2>Latest sales</h2><button class="btn ghost" type="button" id="salesClose">Close</button></div>
+    <form id="salesPw" class="sale"><label for="salesPwIn"><b>Seller password</b> to see your sales</label>
+      <input type="password" id="salesPwIn" autocomplete="current-password" style="width:100%;margin:8px 0;font:600 14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px">
+      <button class="btn" type="submit">Show my sales</button>
+      ${msg ? `<p style="color:var(--warn);margin:8px 0 0">${esc(msg)}</p>` : ""}</form>`;
+}
 async function loadSales(){
-  if (!sellerPw) return askPw(loadSales);
+  if (!sellerPw) return openSales();
   const box = $("#salesBox"), btn = $("#salesBtn");
   box.hidden = false; document.body.classList.add("sales-open");
   box.innerHTML = `<div class="head"><h2>Latest sales</h2><button class="btn ghost" type="button" id="salesClose">Close</button></div><p>Loading sales…</p>`;
   btn.disabled = true;
   try {
     const r = await fetch(STORE + "/store/sales", { cache: "no-store", headers: { "X-Seller-Password": sellerPw } });
-    if (r.status === 401) { sellerPw = null; closeSales(); $("#pwMsg").textContent = "Wrong password. Try again."; return askPw(loadSales); }
+    if (r.status === 401) { sellerPw = null; return openSales("Wrong password. Try again."); }
     if (!r.ok) throw new Error();
     $("#pwForm").hidden = true; $("#pwMsg").textContent = "";
     const d = await r.json(), when = t => new Date(t).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
@@ -396,10 +407,16 @@ async function loadSales(){
 }
 $("#salesBtn").addEventListener("click", () => { if (!$("#salesBox").hidden) return closeSales(); loadSales(); });
 $("#salesBox").addEventListener("click", e => { if (e.target.closest("#salesClose")) closeSales(); });
+$("#salesBox").addEventListener("submit", e => {
+  e.preventDefault();
+  const pw = $("#salesPwIn").value; if (!pw) return;
+  sellerPw = pw; remember("axieSeller", "1"); $("#pwForm").hidden = true; $("#pwMsg").textContent = "";
+  loadSales(); loadCoins();
+});
 $("#pwForm").addEventListener("submit", e => {
   e.preventDefault();
   sellerPw = $("#pw").value; $("#pw").value = ""; remember("axieSeller", "1"); // your own visits don't count as viewers on the dashboard
-  if (sellerPw) { (pendingAction || savePrices)(); loadCoins(); }
+  if (sellerPw) { (pendingAction || savePrices)(); loadCoins(); if ($("#salesPw")) loadSales(); }
 });
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 if (window.SYNC && window.SYNC.syncedAt) $("#syncNote").textContent = "Axie list updated " + new Date(window.SYNC.syncedAt).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
