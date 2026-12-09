@@ -362,32 +362,40 @@ $("#saveTeam").addEventListener("click", () => {
   if (TEAMS.length >= 40) { toast("You have 40 ready-made teams. Delete one first."); return; }
   saveTeams([...TEAMS, { name, ids: [...team] }], `Saved "${name}". Buyers see it now.`).then(() => { if (TEAMS.some(t => t.name === name.slice(0, 40))) $("#teamName").value = ""; });
 });
-/* ---------- seller: latest 20 sales (delivered orders, newest first) ---------- */
+/* ---------- seller: latest 20 sales in a left-side panel (delivered orders, newest first) ---------- */
+function closeSales(){ $("#salesBox").hidden = true; document.body.classList.remove("sales-open"); }
 async function loadSales(){
   if (!sellerPw) return askPw(loadSales);
   const box = $("#salesBox"), btn = $("#salesBtn");
-  box.hidden = false; box.textContent = "Loading sales…"; btn.disabled = true;
+  box.hidden = false; document.body.classList.add("sales-open");
+  box.innerHTML = `<div class="head"><h2>Latest sales</h2><button class="btn ghost" type="button" id="salesClose">Close</button></div><p>Loading sales…</p>`;
+  btn.disabled = true;
   try {
     const r = await fetch(STORE + "/store/sales", { cache: "no-store", headers: { "X-Seller-Password": sellerPw } });
-    if (r.status === 401) { sellerPw = null; box.hidden = true; $("#pwMsg").textContent = "Wrong password. Try again."; return askPw(loadSales); }
+    if (r.status === 401) { sellerPw = null; closeSales(); $("#pwMsg").textContent = "Wrong password. Try again."; return askPw(loadSales); }
     if (!r.ok) throw new Error();
     $("#pwForm").hidden = true; $("#pwMsg").textContent = "";
     const d = await r.json(), when = t => new Date(t).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
-    const rows = d.sales.map(s => `<tr>
-      <td>${when(s.at)}${s.test ? " 🧪" : ""}</td>
-      <td>${esc(s.name || "—")}<br><span class="id">${esc(s.ronin.slice(0, 6) + "…" + s.ronin.slice(-4))}</span></td>
-      <td>${s.items.map(i => s.kind === "token" ? esc(i.name || i.id) : `<a href="https://app.axieinfinity.com/marketplace/axies/${esc(i.id)}/" target="_blank" rel="noopener">#${esc(i.id)}</a> ${peso(i.price)}`).join("<br>")}</td>
-      <td class="num">${peso(s.total)}</td>
-      <td><span class="id">${esc(s.code)}</span>${s.tx ? `<br><a href="https://app.roninchain.com/tx/${esc(s.tx)}" target="_blank" rel="noopener">Proof ↗</a>` : ""}</td></tr>`).join("");
-    box.innerHTML = `<div class="head"><b>Latest ${d.sales.length} sale${d.sales.length === 1 ? "" : "s"}</b>
-      <span>All delivered sales (last 180 days): <b>${d.total}</b> · ${peso(d.totalPesos)}${d.sales.some(s => s.test) ? " (🧪 test orders not counted)" : ""}</span>
-      <button class="btn ghost" type="button" id="salesClose">Hide</button></div>`
-      + (d.sales.length ? `<table><thead><tr><th>Sent (PH time)</th><th>Buyer</th><th>Items</th><th class="num">Total</th><th>Order</th></tr></thead><tbody>${rows}</tbody></table>` : "<p>No delivered sales yet.</p>");
-  } catch { box.textContent = "Couldn't load sales. Try again in a minute."; }
+    const item = (s, i) => s.kind === "token"
+      ? `<div class="it"><div class="coin">${esc(i.id)}</div><b>${peso(i.price)}</b>${esc(i.name || "")}</div>`
+      : `<a class="it" href="https://app.axieinfinity.com/marketplace/axies/${esc(i.id)}/" target="_blank" rel="noopener" title="Open #${esc(i.id)} on the Marketplace">
+          <img src="${imgFull(esc(i.id))}" alt="Axie #${esc(i.id)}" loading="lazy" onerror="this.style.visibility='hidden'"><b>${peso(i.price)}</b>#${esc(i.id)}</a>`;
+    const cards = d.sales.map(s => `<div class="sale">
+      <div class="who"><b>${esc(s.name || "No name")}</b><span class="tot">${peso(s.total)}</span></div>
+      <div class="meta">${when(s.at)}${s.test ? " · 🧪 test" : ""} · ${s.items.length} item${s.items.length === 1 ? "" : "s"}</div>
+      <div class="meta">Wallet <span class="mono">${esc(s.ronin.slice(0, 6) + "…" + s.ronin.slice(-4))}</span> · Order <span class="mono">${esc(s.code)}</span></div>
+      <div class="its">${s.items.map(i => item(s, i)).join("")}</div>
+      ${s.tx ? `<div class="links"><a href="https://app.roninchain.com/tx/${esc(s.tx)}" target="_blank" rel="noopener">Proof it was sent ↗</a></div>` : ""}
+    </div>`).join("");
+    box.innerHTML = `<div class="head"><h2>Latest ${d.sales.length} sale${d.sales.length === 1 ? "" : "s"}</h2>
+      <button class="btn ghost" type="button" id="salesClose">Close</button>
+      <div class="sum">All delivered sales (last 180 days): <b>${d.total}</b> · <b>${peso(d.totalPesos)}</b>${d.sales.some(s => s.test) ? " (🧪 tests not counted)" : ""}</div></div>`
+      + (d.sales.length ? cards : "<p>No delivered sales yet.</p>");
+  } catch { box.querySelector("p").textContent = "Couldn't load sales. Try again in a minute."; }
   finally { btn.disabled = false; }
 }
-$("#salesBtn").addEventListener("click", () => { if (!$("#salesBox").hidden && $("#salesBox").querySelector("table,p")) { $("#salesBox").hidden = true; return; } loadSales(); });
-$("#salesBox").addEventListener("click", e => { if (e.target.closest("#salesClose")) $("#salesBox").hidden = true; });
+$("#salesBtn").addEventListener("click", () => { if (!$("#salesBox").hidden) return closeSales(); loadSales(); });
+$("#salesBox").addEventListener("click", e => { if (e.target.closest("#salesClose")) closeSales(); });
 $("#pwForm").addEventListener("submit", e => {
   e.preventDefault();
   sellerPw = $("#pw").value; $("#pw").value = ""; remember("axieSeller", "1"); // your own visits don't count as viewers on the dashboard

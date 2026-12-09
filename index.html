@@ -37,13 +37,23 @@ header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
 .owner{margin:20px 0 0;background:var(--edit);border:1px solid var(--edit-line);border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .owner p{margin:0;flex:1 1 280px;font-size:14px;min-width:0}
 .owner .bulk{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px}
-.owner .sales{width:100%;background:var(--surface);border:1px solid var(--edit-line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-x:auto}
-.owner .sales table{width:100%;border-collapse:collapse;min-width:560px}
-.owner .sales th,.owner .sales td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.owner .sales th{font-size:12px;color:var(--muted,inherit);font-weight:700}
-.owner .sales td.num{text-align:right;white-space:nowrap;font-weight:700}
-.owner .sales .id{font:12px var(--mono);opacity:.75}
-.owner .sales .head{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sales-side{position:fixed;left:0;top:0;bottom:0;width:330px;max-width:88vw;z-index:60;overflow-y:auto;background:var(--bg,var(--surface));border-right:2px solid var(--edit-line);box-shadow:4px 0 24px rgba(0,0,0,.18);padding:12px;font-size:13px}
+.sales-side .head{position:sticky;top:-12px;margin:-12px -12px 10px;padding:12px;background:var(--edit);border-bottom:1px solid var(--edit-line);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.sales-side .head h2{margin:0;font-size:16px}
+.sales-side .head .sum{width:100%;font-size:12px}
+.sale{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.sale .who{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sale .who b{font-size:14px;overflow-wrap:anywhere}
+.sale .tot{font-size:16px;font-weight:800;color:var(--good);white-space:nowrap}
+.sale .meta{font-size:11px;opacity:.75;margin-top:2px}
+.sale .mono{font-family:var(--mono)}
+.sale .its{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.sale .it{text-align:center;font-size:11px;text-decoration:none;color:inherit;background:var(--edit);border-radius:8px;padding:4px 2px}
+.sale .it img{width:100%;aspect-ratio:4/3;object-fit:contain;display:block}
+.sale .it .coin{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;font-weight:800;font-size:15px}
+.sale .it b{display:block;font-size:12px}
+.sale .links{margin-top:6px;font-size:12px}
+@media (min-width:900px){ body.sales-open{padding-left:330px} }
 .owner textarea{width:100%;font:12px var(--mono);border-radius:8px;border:1px solid var(--edit-line);background:var(--surface);color:var(--ink);padding:8px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -426,7 +436,6 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
     <button class="btn ghost" type="button" id="syncNow">Sync now</button>
     <button class="btn ghost" type="button" id="shopToggle"></button>
     <button class="btn ghost" type="button" id="salesBtn">Latest 20 sales</button>
-    <div class="sales" id="salesBox" hidden></div>
     <div class="mkteam"><b>Ready-made team:</b> pick 3 Axies (they show in the tray below), name the team, then
       <input type="text" id="teamName" maxlength="40" placeholder="Team name, e.g. Aqua Speed Team" aria-label="Ready-made team name">
       <button class="btn ghost" type="button" id="saveTeam">Save as ready-made team</button></div>
@@ -492,6 +501,7 @@ textarea#msg{width:100%;font:12px var(--mono);border-radius:10px;border:1px soli
 <div class="toast" id="toast" hidden></div>
 <button class="order-bar" id="orderBar" type="button" hidden></button>
 <dialog id="payDlg" aria-label="Checkout"><div class="pay" id="payBody"></div></dialog>
+<aside class="sales-side" id="salesBox" hidden aria-label="Latest sales"></aside>
 <dialog id="cardsDlg" aria-label="Battle cards"><div class="dlg-in" id="dlgBody"></div></dialog>
 <dialog id="teamDlg" aria-label="My team">
   <div class="sheet-bar"><span>Take a screenshot and send it to Makoy on TikTok.</span><button class="btn ghost" type="button" id="teamClose">Close</button></div>
